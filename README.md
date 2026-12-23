@@ -43,6 +43,9 @@ Les fichiers `.overboard` enregistrés ailleurs restent à l'utilisateur.
 dotnet run --project src/Overboard
 ```
 
+Une version en Rust, équivalente et sans .NET, est dans [`rust/`](rust) : `cargo run --release` depuis ce dossier.
+Les Releases contiennent pour l'instant la version .NET.
+
 ## Utiliser
 
 Overboard démarre dans la zone de notification (barre des tâches).
