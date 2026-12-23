@@ -23,6 +23,9 @@ use crate::ui::Action;
 use crate::window::foreground;
 
 const FIRST_UPDATE_CHECK: Duration = Duration::from_secs(10);
+/// The taskbar may not be ready yet when Overboard starts with the session.
+const TRAY_RETRY: Duration = Duration::from_secs(3);
+const TRAY_ATTEMPTS: u32 = 20;
 const UPDATE_CHECKS: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// What other threads tell the application.
@@ -44,6 +47,9 @@ struct App {
     board: Option<BoardWindow>,
     input: Option<GlobalInput>,
     tray: Option<Tray>,
+    /// How many more times to try showing the icon, and when.
+    tray_attempts: u32,
+    next_tray_attempt: Instant,
     state: State,
     update: Option<Release>,
     next_update_check: Instant,
@@ -84,6 +90,8 @@ pub fn run(instance: SingleInstance, file: Option<PathBuf>) -> Result<(), winit:
         board: None,
         input: None,
         tray: None,
+        tray_attempts: TRAY_ATTEMPTS,
+        next_tray_attempt: Instant::now(),
         state: State::default(),
         update: None,
         next_update_check: Instant::now() + FIRST_UPDATE_CHECK,
@@ -109,11 +117,23 @@ impl App {
         self.input = Some(input);
 
         self.read_state();
-        let send = sender(&self.proxy, AppEvent::Tray);
-        self.tray = Tray::new(self.state.clone(), move |command| send(command));
-        if self.tray.is_none() {
-            eprintln!("Overboard : zone de notification indisponible.");
+    }
+
+    /// Returns when to try again, if the icon cannot be shown yet.
+    fn show_tray(&mut self) -> Option<Instant> {
+        if self.tray.is_some() || self.tray_attempts == 0 {
+            return None;
         }
+        if Instant::now() >= self.next_tray_attempt {
+            let send = sender(&self.proxy, AppEvent::Tray);
+            self.tray = Tray::new(self.state.clone(), move |command| send(command));
+            self.tray_attempts -= 1;
+            self.next_tray_attempt = Instant::now() + TRAY_RETRY;
+            if self.tray.is_none() && self.tray_attempts == 0 {
+                eprintln!("Overboard : zone de notification indisponible.");
+            }
+        }
+        (self.tray.is_none() && self.tray_attempts > 0).then_some(self.next_tray_attempt)
     }
 
     fn read_state(&mut self) {
@@ -318,6 +338,7 @@ impl ApplicationHandler<AppEvent> for App {
         }
         let next = [
             Some(self.next_update_check),
+            self.show_tray(),
             self.overlay.as_mut().and_then(|o| o.update(event_loop, &self.settings)),
             self.board.as_mut().and_then(|b| b.update(event_loop, &mut self.settings)),
         ];

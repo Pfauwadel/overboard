@@ -59,3 +59,25 @@ pub fn associations_changed() {
     use windows_sys::Win32::UI::Shell::{SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify};
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_IDLIST, null(), null()) };
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_written_is_read_back_then_deleted() {
+        let key = format!(r"Software\Overboard-test-{}", std::process::id());
+        let child = format!(r"{key}\shell\open");
+        assert_eq!(read(&key, ""), None);
+        write(&child, "", "\"C:\\été.exe\" \"%1\"").unwrap();
+        write(&key, "Nom", "").unwrap();
+        assert_eq!(read(&child, "").as_deref(), Some("\"C:\\été.exe\" \"%1\""));
+        assert_eq!(read(&key, "Nom").as_deref(), Some(""));
+        delete_value(&key, "Nom").unwrap();
+        delete_value(&key, "Nom").unwrap();
+        assert_eq!(read(&key, "Nom"), None);
+        delete_key(&key).unwrap();
+        delete_key(&key).unwrap();
+        assert_eq!(read(&child, ""), None);
+    }
+}
