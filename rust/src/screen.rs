@@ -14,7 +14,7 @@ pub fn grab(area: PixelRect, scale: f64) -> Option<Arc<Picture>> {
         Grabbed::Picture(picture) => return Some(picture),
         Grabbed::Bgrx(pixels) => pixels,
     };
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
         pixel[3] = 255;
     }

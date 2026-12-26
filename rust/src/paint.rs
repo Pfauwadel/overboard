@@ -308,7 +308,7 @@ impl Picture {
 
     /// From straight (not premultiplied) RGBA bytes. None if there are not enough of them.
     pub fn from_rgba(width: u32, height: u32, mut rgba: Vec<u8>) -> Option<Arc<Picture>> {
-        for p in rgba.chunks_exact_mut(4) {
+        for p in rgba.as_chunks_mut::<4>().0 {
             let a = u16::from(p[3]);
             if a != 255 {
                 for c in &mut p[..3] {

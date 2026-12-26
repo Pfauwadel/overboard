@@ -156,7 +156,7 @@ mod platform {
         fn icon_pixmap(&self) -> Vec<Icon> {
             let mut data = icon(self.state.drawing);
             // Alpha first.
-            data.chunks_exact_mut(4).for_each(|pixel| pixel.rotate_right(1));
+            data.as_chunks_mut::<4>().0.iter_mut().for_each(|pixel| pixel.rotate_right(1));
             vec![Icon { width: ICON_SIDE as i32, height: ICON_SIDE as i32, data }]
         }
 

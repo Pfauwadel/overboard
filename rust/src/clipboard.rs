@@ -123,8 +123,8 @@ impl Mark {
         const SAMPLES: usize = 8192;
         let step = (width * height / SAMPLES).max(1);
         // Transparent pixels have no reliable color.
-        let sample = |p: &[u8]| if p[3] == 0 { [0; 4] } else { [p[0], p[1], p[2], p[3]] };
-        Mark { size: (width, height), samples: rgba.chunks_exact(4).step_by(step).map(sample).collect() }
+        let sample = |p: &[u8; 4]| if p[3] == 0 { [0; 4] } else { *p };
+        Mark { size: (width, height), samples: rgba.as_chunks::<4>().0.iter().step_by(step).map(sample).collect() }
     }
 
     fn is_current(&self, image: Option<&ImageData>) -> bool {

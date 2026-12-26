@@ -14,7 +14,7 @@ fn convert(source: &Pixmap, area: PixelRect, target: &mut [u32]) {
     let (left, right) = (area.x as usize, area.right() as usize);
     for y in area.y as usize..area.bottom() as usize {
         let row = &source.data()[(y * stride + left) * 4..(y * stride + right) * 4];
-        for (to, from) in target[y * stride + left..y * stride + right].iter_mut().zip(row.chunks_exact(4)) {
+        for (to, from) in target[y * stride + left..y * stride + right].iter_mut().zip(row.as_chunks::<4>().0) {
             *to = u32::from_be_bytes([from[3], from[0], from[1], from[2]]);
         }
     }
